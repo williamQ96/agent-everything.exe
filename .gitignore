@@ -1,3 +1,4 @@
 Thumbs.db
 *.zip
-skills/everything-cli/vendor/*.zip
+__pycache__/
+vendor/*.zip

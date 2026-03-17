@@ -1,6 +1,6 @@
 # agent-everything.exe
 
-Version `1.0.0`
+Version `1.0.1`
 
 Fast local file search for Windows agents, built on top of voidtools Everything.
 
@@ -10,8 +10,9 @@ This repo packages a stable agent-facing CLI plus an OpenClaw skill so agents ca
 
 - `bin/ev.cmd` as the short entry point
 - `bin/everything-cli.cmd` as the explicit entry point
-- `skills/everything-cli/scripts/everything-cli.ps1` as the main implementation
-- `skills/everything-cli/vendor/es.exe` so first use does not need a download
+- `skills/everything-cli/scripts/everything-cli.py` as the publishable launcher
+- `skills/everything-cli/references/everything-cli.ps1.txt` as the runtime PowerShell source
+- `vendor/es.exe` so repo checkouts do not need a first-run download
 
 ## Requirements
 
@@ -25,6 +26,7 @@ This repo packages a stable agent-facing CLI plus an OpenClaw skill so agents ca
 
 ```powershell
 ev ensure
+ev ensure --install-shim
 ev search --query "invoice ext:pdf" --limit 10
 ev recent --days 3 --path "C:\Users\izayo\Downloads"
 ev count --query "ext:md TODO"
@@ -51,6 +53,20 @@ Add the repo skills directory to `openclaw.json`:
     }
   }
 }
+```
+
+## ClawHub Publish Path
+
+Publish or upload the skill folder itself, not the repo root and not the outer `skills/` wrapper:
+
+```powershell
+D:\GitHub\agent-everything.exe\skills\everything-cli
+```
+
+ClawHub only uploads text extensions, so the published skill keeps runtime binaries outside the skill folder and installs `ev` shims on first bootstrap with:
+
+```powershell
+py -3 scripts/everything-cli.py ensure --install-shim
 ```
 
 ## Notes

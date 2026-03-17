@@ -11,10 +11,39 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$SkillRoot = (Resolve-Path (Join-Path $ScriptRoot "..")).Path
-$WorkspaceRoot = (Resolve-Path (Join-Path $ScriptRoot "..\\..\\..")).Path
-$VendorRoot = Join-Path $SkillRoot "vendor"
-$EsPath = Join-Path $VendorRoot "es.exe"
+if ($env:EVERYTHING_CLI_SKILL_ROOT) {
+    $SkillRoot = (Resolve-Path -LiteralPath $env:EVERYTHING_CLI_SKILL_ROOT).Path
+}
+else {
+    $SkillRoot = (Resolve-Path (Join-Path $ScriptRoot "..")).Path
+}
+
+if ($env:EVERYTHING_CLI_REPO_ROOT) {
+    $WorkspaceRoot = (Resolve-Path -LiteralPath $env:EVERYTHING_CLI_REPO_ROOT).Path
+}
+else {
+    $WorkspaceRoot = (Resolve-Path (Join-Path $ScriptRoot "..\\..\\..")).Path
+}
+
+$CacheRoot = if ($env:EVERYTHING_CLI_CACHE_ROOT) {
+    $env:EVERYTHING_CLI_CACHE_ROOT
+}
+elseif ($env:LOCALAPPDATA) {
+    Join-Path $env:LOCALAPPDATA "agent-everything.exe"
+}
+else {
+    Join-Path $env:TEMP "agent-everything.exe"
+}
+
+$RepoEsPath = Join-Path $WorkspaceRoot "vendor\\es.exe"
+$EsPath = if (Test-Path -LiteralPath $RepoEsPath -PathType Leaf) {
+    $RepoEsPath
+}
+else {
+    Join-Path (Join-Path $CacheRoot "vendor") "es.exe"
+}
+
+$VendorRoot = Split-Path -Parent $EsPath
 $EsVersion = "1.1.0.30"
 
 function Write-Json {
@@ -29,6 +58,7 @@ Everything CLI wrapper for agents.
 
 Usage:
   ev ensure
+  ev ensure --install-shim
   ev search --query "invoice ext:pdf" --limit 10
   ev recent --days 3 --path "C:\Users\izayo\Downloads"
   ev count --query "ext:docx report"
@@ -65,6 +95,10 @@ Recent-only options:
 
 Count-only options:
   --json               Emit a JSON object instead of a bare integer.
+
+Ensure-only options:
+  --install-shim       Install ev/everything-cli shims via the Python launcher.
+  --shim-dir <dir>     Override the shim install directory.
 "@
 }
 

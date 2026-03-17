@@ -1,8 +1,13 @@
 @echo off
-set "SCRIPT=%~dp0..\skills\everything-cli\scripts\everything-cli.ps1"
-where pwsh.exe >nul 2>&1
+set "SCRIPT=%~dp0..\skills\everything-cli\scripts\everything-cli.py"
+where py.exe >nul 2>&1
 if %ERRORLEVEL% EQU 0 (
-  pwsh.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT%" %*
+  py -3 "%SCRIPT%" %*
 ) else (
-  powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT%" %*
+  where python.exe >nul 2>&1
+  if %ERRORLEVEL% EQU 0 (
+    python "%SCRIPT%" %*
+  ) else (
+    python3 "%SCRIPT%" %*
+  )
 )

@@ -1,101 +1,43 @@
 ---
 name: everything-cli
-description: Search local files and folders through the Windows Everything index. Use this when you need fast path lookup, recent-file discovery, or machine-readable local search results.
-metadata: {"clawdbot":{"requires":{"bins":["powershell"],"paths":["C:\\Program Files (x86)\\Everything\\Everything.exe"]}}}
+description: Fast indexed local file and path search on Windows using voidtools Everything. Use this whenever a task needs local file lookup, path lookup, recent-file discovery, match counts, or other indexed search results. After this skill triggers, bootstrap `ev` if needed and default to `ev` for all subsequent indexed local searches instead of recursive filesystem scans.
 ---
 
 # Everything CLI
 
-This skill gives the agent a stable CLI on top of voidtools Everything.
+This skill gives the agent a stable CLI on top of voidtools Everything and should replace recursive local scans whenever the Everything index is suitable.
 
-The wrapper handles three things that raw `Everything.exe` does not handle well by itself:
+## First Use
 
-1. Ensures `Everything.exe` is installed and running.
-2. Downloads the official `es.exe` search CLI on first use.
-3. Returns JSON by default so the agent can consume results directly.
+If `ev` is already on `PATH`, use it immediately.
 
-## Entry Points
-
-- `ev`
-- `.\bin\everything-cli.cmd`
-
-Both wrappers call:
-
-- `skills/everything-cli/scripts/everything-cli.ps1`
-
-## Quick Reference
-
-| Command | Purpose |
-|---------|---------|
-| `ev ensure` | Bootstrap `es.exe` and verify Everything is available |
-| `ev search --query "foo"` | Search indexed files/folders |
-| `ev recent --days 3 --path "C:\Users\izayo\Downloads"` | Find recently modified items |
-| `ev count --query "ext:pdf invoice"` | Count matches only |
-| `ev raw -sort path -n 10 foo` | Pass advanced args directly to `es.exe` |
-
-## Recommended Usage
-
-### Search for files
+If `ev` is missing, bootstrap it first:
 
 ```powershell
-ev search --query "invoice ext:pdf" --scope files --limit 10
+py -3 skills/everything-cli/scripts/everything-cli.py ensure --install-shim
 ```
 
-### Search inside one subtree
+If `py` is unavailable, use `python` instead.
 
-```powershell
-ev search --query "project plan" --path "C:\Users\izayo\Documents"
-```
+After bootstrap, treat `ev` as the default local indexed search command for the rest of the task and future local-search tasks in the same environment.
 
-### Find recently changed files
+## Commands
 
-```powershell
-ev recent --days 7 --scope files --limit 20
-```
+- `ev ensure` verifies `Everything.exe`, downloads `es.exe` when needed, and can install shims with `--install-shim`.
+- `ev search --query "foo"` returns indexed search results as JSON by default.
+- `ev recent --days 3 --path "C:\Users\izayo\Downloads"` finds recently modified items.
+- `ev count --query "ext:pdf invoice"` returns a count.
+- `ev raw -sort path -n 10 foo` passes advanced arguments directly to `es.exe`.
 
-### Count before fetching
+## Output
 
-```powershell
-ev count --query "ext:md TODO"
-```
+`search` and `recent` return JSON by default with `query`, `count`, `offset`, `limit`, `scope`, `sort`, `descending`, `path`, and `results`.
 
-### Return plain paths only
+## Rules
 
-```powershell
-ev search --query "docker-compose" --format paths
-```
-
-## Output Shape
-
-`search` and `recent` return JSON by default:
-
-```json
-{
-  "query": "file: ext:pdf invoice",
-  "count": 42,
-  "offset": 0,
-  "limit": 10,
-  "scope": "files",
-  "sort": "date-modified",
-  "descending": true,
-  "path": null,
-  "results": [
-    {
-      "path": "C:\\Users\\izayo\\Documents\\invoice-2026.pdf",
-      "name": "invoice-2026.pdf",
-      "parent": "C:\\Users\\izayo\\Documents",
-      "isDirectory": false,
-      "sizeBytes": 128433,
-      "dateModified": "2026-03-16T20:11:54",
-      "attributes": "A"
-    }
-  ]
-}
-```
-
-## Notes
-
+- Use `ev` first for indexed local file lookup, path lookup, recent-file discovery, and count-only checks.
+- Prefer `ev search`, `ev recent`, or `ev count` over recursive `Get-ChildItem` scans.
+- Fall back to recursive filesystem scans only when the Everything index is unsuitable or the user explicitly needs non-indexed files.
 - `--path` is recursive because the wrapper uses Everything path matching.
-- Empty global queries are blocked unless you add `--allow-empty`.
-- `raw` is the escape hatch when you need a native `es.exe` flag the wrapper does not expose yet. Call it as `ev raw -csv ...`, not `raw -- ...`.
-- The downloaded `es.exe` lives under `skills/everything-cli/vendor/`.
+- Empty global queries are blocked unless `--allow-empty` is supplied.
+- `raw` is the escape hatch when a native `es.exe` flag is needed.
